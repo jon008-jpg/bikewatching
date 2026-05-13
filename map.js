@@ -23,16 +23,40 @@ function formatTime(minutes) {
   return date.toLocaleString('en-US', { timeStyle: 'short' });
 }
 
-map.on('load', async () => {
-  const bikeLanePaint = {
-    'line-color': '#2e7d32', 
-    'line-width': 3,
-    'line-opacity': 0.4
-  };
+function minutesSinceMidnight(date) {
+  return date.getHours() * 60 + date.getMinutes();
+}
 
+function computeStationTraffic(stations, trips) {
+  const departures = d3.rollup(trips, (v) => v.length, (d) => d.start_station_id);
+  const arrivals = d3.rollup(trips, (v) => v.length, (d) => d.end_station_id);
+
+  return stations.map((station) => {
+    let id = station.short_name;
+    station.arrivals = arrivals.get(id) ?? 0;
+    station.departures = departures.get(id) ?? 0;
+    station.totalTraffic = station.arrivals + station.departures;
+    return station;
+  });
+}
+
+function filterTripsbyTime(trips, timeFilter) {
+  return timeFilter === -1
+    ? trips
+    : trips.filter((trip) => {
+        const startedMinutes = minutesSinceMidnight(trip.started_at);
+        const endedMinutes = minutesSinceMidnight(trip.ended_at);
+        return (
+          Math.abs(startedMinutes - timeFilter) <= 60 ||
+          Math.abs(endedMinutes - timeFilter) <= 60
+        );
+      });
+}
+
+map.on('load', async () => {
+  const bikeLanePaint = { 'line-color': '#2e7d32', 'line-width': 3, 'line-opacity': 0.4 };
   map.addSource('boston_route', { type: 'geojson', data: 'https://bostonopendata-boston.opendata.arcgis.com/datasets/boston::existing-bike-network-2022.geojson' });
   map.addLayer({ id: 'boston-bike-lanes', type: 'line', source: 'boston_route', paint: bikeLanePaint });
-
   map.addSource('cambridge_route', { type: 'geojson', data: 'https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Recreation/Bike_Facilities/RECREATION_BikeFacilities.geojson' });
   map.addLayer({ id: 'cambridge-bike-lanes', type: 'line', source: 'cambridge_route', paint: bikeLanePaint });
 
@@ -44,21 +68,15 @@ map.on('load', async () => {
 
     const [jsonData, trips] = await Promise.all([
       d3.json(jsonurl),
-      d3.csv(csvUrl)
+      d3.csv(csvUrl, (trip) => {
+        trip.started_at = new Date(trip.started_at);
+        trip.ended_at = new Date(trip.ended_at);
+        return trip;
+      }),
     ]);
 
-    let stations = jsonData.data.stations;
-
-    const departures = d3.rollup(trips, v => v.length, d => d.start_station_id);
-    const arrivals = d3.rollup(trips, v => v.length, d => d.end_station_id);
-
-    stations = stations.map((station) => {
-      let id = station.short_name;
-      station.arrivals = arrivals.get(id) ?? 0;
-      station.departures = departures.get(id) ?? 0;
-      station.totalTraffic = station.arrivals + station.departures;
-      return station;
-    });
+    let stationFlow = d3.scaleQuantize().domain([0, 1]).range([0, 0.5, 1]);
+    let stations = computeStationTraffic(jsonData.data.stations, trips);
 
     const radiusScale = d3
       .scaleSqrt()
@@ -67,15 +85,17 @@ map.on('load', async () => {
 
     const circles = svg
       .selectAll('circle')
-      .data(stations)
+      .data(stations, (d) => d.short_name)
       .enter()
       .append('circle')
-      .attr('r', d => radiusScale(d.totalTraffic)) 
-      .attr('fill', 'steelblue')
+      .attr('r', d => radiusScale(d.totalTraffic))
       .attr('stroke', 'white')
       .attr('stroke-width', 1)
       .attr('opacity', 0.6)
       .style('pointer-events', 'auto')
+      .style('--departure-ratio', (d) => 
+        stationFlow(d.totalTraffic > 0 ? d.departures / d.totalTraffic : 0.5)
+      )
       .each(function (d) {
         d3.select(this)
           .append('title')
@@ -94,15 +114,27 @@ map.on('load', async () => {
     map.on('resize', updatePositions);
     map.on('moveend', updatePositions);
 
-    // SLIDER LOGIC
-    let timeFilter = -1;
     const timeSlider = document.getElementById('time-slider');
     const selectedTime = document.getElementById('selected-time');
     const anyTimeLabel = document.getElementById('any-time');
 
-    function updateTimeDisplay() {
-      timeFilter = Number(timeSlider.value);
+    function updateScatterPlot(timeFilter) {
+      const filteredTrips = filterTripsbyTime(trips, timeFilter);
+      const filteredStations = computeStationTraffic(stations, filteredTrips);
 
+      timeFilter === -1 ? radiusScale.range([0, 25]) : radiusScale.range([3, 50]);
+
+      circles
+        .data(filteredStations, (d) => d.short_name)
+        .join('circle')
+        .attr('r', (d) => radiusScale(d.totalTraffic))
+        .style('--departure-ratio', (d) => 
+          stationFlow(d.totalTraffic > 0 ? d.departures / d.totalTraffic : 0.5)
+        );
+    }
+
+    function updateTimeDisplay() {
+      let timeFilter = Number(timeSlider.value);
       if (timeFilter === -1) {
         selectedTime.textContent = '';
         anyTimeLabel.style.display = 'block';
@@ -110,10 +142,12 @@ map.on('load', async () => {
         selectedTime.textContent = formatTime(timeFilter);
         anyTimeLabel.style.display = 'none';
       }
+      updateScatterPlot(timeFilter);
     }
 
     timeSlider.addEventListener('input', updateTimeDisplay);
     updateTimeDisplay();
+    map.resize();
 
   } catch (error) {
     console.error('Error loading data:', error);

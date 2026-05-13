@@ -1,14 +1,13 @@
-/* global.css */
 body {
   font: 100%/1.5 system-ui, sans-serif;
   display: flex;
-  flex-direction: column;
-  max-width: 80em;      /* The "wide" limit for your site */
+  flex-flow: column;
+  max-width: 80em;
   min-height: 100vh;
-  margin: auto;         /* Centers the whole project on the screen */
-  padding: 1em;
   box-sizing: border-box;
-  align-items: stretch; /* Crucial: forces the map to fill the width */
+  margin: auto;
+  padding: 1em;
+  align-items: stretch;
 }
 
 header {
@@ -36,4 +35,30 @@ header em {
 
 header time {
   font-weight: bold;
+}
+
+/* Step 6.2: Legend Styling (Separate Swatches & Labels) */
+.legend {
+  display: flex;
+  gap: 2em;
+  margin-block: 1.5em;
+  justify-content: center;
+}
+
+.legend > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5em; /* Proximity: keeps swatch close to label */
+  font-size: 0.9em;
+}
+
+/* Create the colored circles in the legend */
+.legend > div::before {
+  content: "";
+  width: 1.2em;
+  height: 1.2em;
+  background-color: var(--color); /* Uses the shared color-mix logic */
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.1);
+  display: block;
 }
