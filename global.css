@@ -1,32 +1,39 @@
+/* global.css */
 body {
   font: 100%/1.5 system-ui, sans-serif;
   display: flex;
-  flex-flow: column;
-  max-width: 80em;
+  flex-direction: column;
+  max-width: 80em;      /* The "wide" limit for your site */
   min-height: 100vh;
-  box-sizing: border-box;
-  margin: auto;
+  margin: auto;         /* Centers the whole project on the screen */
   padding: 1em;
+  box-sizing: border-box;
+  align-items: stretch; /* Crucial: forces the map to fill the width */
 }
 
-/* Step 5.1: Header and Slider Styles */
 header {
   display: flex;
   gap: 1em;
   align-items: baseline;
+  margin-bottom: 1em;
 }
 
 header label {
-  margin-left: auto; /* Pushes the slider to the right */
+  margin-left: auto;
   text-align: right;
 }
 
-header time {
-  display: block;    /* Keeps time display on its own line */
-  margin-top: 0.2em;
+header time, 
+header em {
+  display: block; 
 }
 
 header em {
-  color: #666;       /* Lighter color for the "inactive" state */
+  color: #666;
   font-style: italic;
+  margin-top: 0.2em;
+}
+
+header time {
+  font-weight: bold;
 }
