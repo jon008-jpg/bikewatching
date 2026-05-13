@@ -1,0 +1,34 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  /* Removed align-items: center to allow children to stretch to full width */
+}
+
+#map {
+  position: relative;
+  width: 100%;      /* Ensures the map fills the entire width of the body container */
+  flex-grow: 1;     /* Ensures the map takes up all available vertical space */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  margin: 0 auto;   /* Centers the map if it were ever smaller than 100% */
+}
+
+#map svg {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#map svg circle {
+  fill: steelblue;
+  fill-opacity: 0.6;
+  stroke: white;
+  stroke-width: 1;
+  pointer-events: auto;
+}

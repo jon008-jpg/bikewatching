@@ -1,0 +1,32 @@
+body {
+  font: 100%/1.5 system-ui, sans-serif;
+  display: flex;
+  flex-flow: column;
+  max-width: 80em;
+  min-height: 100vh;
+  box-sizing: border-box;
+  margin: auto;
+  padding: 1em;
+}
+
+/* Step 5.1: Header and Slider Styles */
+header {
+  display: flex;
+  gap: 1em;
+  align-items: baseline;
+}
+
+header label {
+  margin-left: auto; /* Pushes the slider to the right */
+  text-align: right;
+}
+
+header time {
+  display: block;    /* Keeps time display on its own line */
+  margin-top: 0.2em;
+}
+
+header em {
+  color: #666;       /* Lighter color for the "inactive" state */
+  font-style: italic;
+}
